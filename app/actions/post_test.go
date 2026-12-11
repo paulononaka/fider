@@ -2,6 +2,7 @@ package actions_test
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -64,6 +65,32 @@ func TestSetResponse_InvalidStatus(t *testing.T) {
 		Status: enum.PostDeleted,
 		Text:   "Spam!",
 	}
+	result := action.Validate(context.Background(), nil)
+	ExpectFailed(result, "status")
+}
+
+func TestSetResponse_StatusesOfTheFork(t *testing.T) {
+	RegisterT(t)
+
+	for _, status := range []enum.PostStatus{enum.PostMerged, enum.PostWeb, enum.PostParked, enum.PostStarted, enum.PostCompleted} {
+		action := &actions.SetResponse{Status: status, Text: "Status of the fork"}
+		result := action.Validate(context.Background(), nil)
+		ExpectSuccess(result)
+	}
+
+	for _, status := range []enum.PostStatus{enum.PostDeleted, enum.PostStatus(10), enum.PostUnknown} {
+		action := &actions.SetResponse{Status: status, Text: "Not a status"}
+		result := action.Validate(context.Background(), nil)
+		ExpectFailed(result, "status")
+	}
+}
+
+func TestSetResponse_UnknownStatusNameIsRefused(t *testing.T) {
+	RegisterT(t)
+
+	action := &actions.SetResponse{}
+	err := json.Unmarshal([]byte(`{"status":"shipped","text":"typo"}`), action)
+	Expect(err).IsNil()
 	result := action.Validate(context.Background(), nil)
 	ExpectFailed(result, "status")
 }

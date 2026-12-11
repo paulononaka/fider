@@ -818,6 +818,67 @@ func TestGetPosts_Different_Statuses(t *testing.T) {
 
 }
 
+func TestSearchPosts_StatusesOfTheFork(t *testing.T) {
+	SetupDatabaseTest(t)
+	defer TeardownDatabaseTest()
+
+	openPost := &cmd.AddNewPost{Title: "An idea nobody picked yet", Description: "open"}
+	mergedPost := &cmd.AddNewPost{Title: "Merged but not published", Description: "merged"}
+	webPost := &cmd.AddNewPost{Title: "Live on the website only", Description: "web"}
+	parkedPost := &cmd.AddNewPost{Title: "Parked because of its cost", Description: "parked"}
+	completedPost := &cmd.AddNewPost{Title: "Live on the phones too", Description: "completed"}
+	err := bus.Dispatch(aryaStarkCtx, openPost, mergedPost, webPost, parkedPost, completedPost)
+	Expect(err).IsNil()
+
+	err = bus.Dispatch(aryaStarkCtx,
+		&cmd.SetPostResponse{Post: mergedPost.Result, Text: "Merged", Status: enum.PostMerged},
+		&cmd.SetPostResponse{Post: webPost.Result, Text: "Website", Status: enum.PostWeb},
+		&cmd.SetPostResponse{Post: parkedPost.Result, Text: "Parked", Status: enum.PostParked},
+		&cmd.SetPostResponse{Post: completedPost.Result, Text: "Done", Status: enum.PostCompleted},
+	)
+	Expect(err).IsNil()
+
+	getPost := &query.GetPostByNumber{Number: parkedPost.Result.Number}
+	err = bus.Dispatch(aryaStarkCtx, getPost)
+	Expect(err).IsNil()
+	Expect(getPost.Result.Status).Equals(enum.PostParked)
+	Expect(getPost.Result.CanBeVoted()).IsTrue()
+
+	testCases := []struct {
+		name        string
+		search      *query.SearchPosts
+		expectedIDs []int
+	}{
+		{"merged view", &query.SearchPosts{View: "merged"}, []int{mergedPost.Result.ID}},
+		{"web view", &query.SearchPosts{View: "web"}, []int{webPost.Result.ID}},
+		{"parked view", &query.SearchPosts{View: "parked"}, []int{parkedPost.Result.ID}},
+		{"completed view", &query.SearchPosts{View: "completed"}, []int{completedPost.Result.ID}},
+		{"status filter", &query.SearchPosts{Statuses: []enum.PostStatus{enum.PostWeb, enum.PostParked}}, []int{webPost.Result.ID, parkedPost.Result.ID}},
+		{"default search keeps the open ones", &query.SearchPosts{}, []int{openPost.Result.ID, mergedPost.Result.ID, webPost.Result.ID, parkedPost.Result.ID}},
+		{"all view", &query.SearchPosts{View: "all"}, []int{openPost.Result.ID, mergedPost.Result.ID, webPost.Result.ID, parkedPost.Result.ID, completedPost.Result.ID}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := bus.Dispatch(aryaStarkCtx, tc.search)
+			Expect(err).IsNil()
+			foundIDs := make([]int, len(tc.search.Result))
+			for i, post := range tc.search.Result {
+				foundIDs[i] = post.ID
+			}
+			Expect(foundIDs).HasLen(len(tc.expectedIDs))
+			Expect(foundIDs).ContainsOnly(tc.expectedIDs)
+		})
+	}
+
+	countPerStatus := &query.CountPostPerStatus{}
+	err = bus.Dispatch(aryaStarkCtx, countPerStatus)
+	Expect(err).IsNil()
+	Expect(countPerStatus.Result[enum.PostMerged]).Equals(1)
+	Expect(countPerStatus.Result[enum.PostWeb]).Equals(1)
+	Expect(countPerStatus.Result[enum.PostParked]).Equals(1)
+}
+
 func TestSearchPosts_RespectsFilters(t *testing.T) {
 	SetupDatabaseTest(t)
 	defer TeardownDatabaseTest()

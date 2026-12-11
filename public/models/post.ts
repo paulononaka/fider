@@ -27,6 +27,10 @@ export class PostStatus {
   public static Declined = new PostStatus("Declined", "declined", true, true, true)
   public static Duplicate = new PostStatus("Duplicate", "duplicate", true, true, true)
   public static Deleted = new PostStatus("Deleted", "deleted", false, true, true)
+  // Amor à Esquerda fork: merged (done, not published yet), web (live on the website only), parked (on hold because of its cost)
+  public static Merged = new PostStatus("Done, not published yet", "merged", true, false, true)
+  public static Web = new PostStatus("Website only", "web", true, false, true)
+  public static Parked = new PostStatus("Parked", "parked", true, false, true)
 
   public static Get(value: string): PostStatus {
     for (const status of PostStatus.All) {
@@ -37,7 +41,17 @@ export class PostStatus {
     throw new Error(`PostStatus not found for value ${value}.`)
   }
 
-  public static All = [PostStatus.Open, PostStatus.Planned, PostStatus.Started, PostStatus.Completed, PostStatus.Duplicate, PostStatus.Declined]
+  public static All = [
+    PostStatus.Open,
+    PostStatus.Planned,
+    PostStatus.Started,
+    PostStatus.Merged,
+    PostStatus.Web,
+    PostStatus.Completed,
+    PostStatus.Parked,
+    PostStatus.Duplicate,
+    PostStatus.Declined,
+  ]
 }
 
 export interface PostResponse {

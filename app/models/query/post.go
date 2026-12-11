@@ -60,7 +60,7 @@ type GetAllPosts struct {
 func (q *SearchPosts) SetStatusesFromStrings(statuses []string) {
 	for _, v := range statuses {
 		var postStatus enum.PostStatus
-		if err := postStatus.UnmarshalText([]byte(v)); err == nil {
+		if err := postStatus.UnmarshalText([]byte(v)); err == nil && postStatus.IsValid() {
 			q.Statuses = append(q.Statuses, postStatus)
 		}
 	}

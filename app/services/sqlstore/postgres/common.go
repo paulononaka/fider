@@ -48,6 +48,9 @@ func getViewData(query query.SearchPosts, tagsPlaceholder int) (string, []enum.P
 			enum.PostOpen,
 			enum.PostStarted,
 			enum.PostPlanned,
+			enum.PostMerged,
+			enum.PostWeb,
+			enum.PostParked,
 		}
 	}
 
@@ -78,6 +81,15 @@ func getViewData(query query.SearchPosts, tagsPlaceholder int) (string, []enum.P
 		// Deprecated: Use status filters instead
 		sort = "response_date"
 		statusFilters = []enum.PostStatus{enum.PostCompleted}
+	case "merged":
+		sort = "response_date"
+		statusFilters = []enum.PostStatus{enum.PostMerged}
+	case "web":
+		sort = "response_date"
+		statusFilters = []enum.PostStatus{enum.PostWeb}
+	case "parked":
+		sort = "response_date"
+		statusFilters = []enum.PostStatus{enum.PostParked}
 	case "declined":
 		// Deprecated: Use status filters instead
 		sort = "response_date"
@@ -90,6 +102,9 @@ func getViewData(query query.SearchPosts, tagsPlaceholder int) (string, []enum.P
 			enum.PostPlanned,
 			enum.PostCompleted,
 			enum.PostDeclined,
+			enum.PostMerged,
+			enum.PostWeb,
+			enum.PostParked,
 		}
 	case "trending":
 		fallthrough

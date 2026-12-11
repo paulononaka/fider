@@ -7,6 +7,9 @@ import HeroIconSparkles from "@fider/assets/images/heroicons-sparkles-outline.sv
 import HeroIconLightBulb from "@fider/assets/images/heroicons-lightbulb.svg"
 import HeroIconThumbsUp from "@fider/assets/images/heroicons-thumbsup.svg"
 import HeroIconThumbsDown from "@fider/assets/images/heroicons-thumbsdown.svg"
+import HeroIconCheckSmall from "@fider/assets/images/heroicons-check.svg"
+import HeroIconLink from "@fider/assets/images/heroicons-link.svg"
+import HeroIconClock from "@fider/assets/images/heroicons-clock.svg"
 import { HStack, VStack } from "./layout"
 import { Trans } from "@lingui/react/macro"
 import { useFider } from "@fider/hooks"
@@ -72,6 +75,12 @@ const getLozengeProps = (status: PostStatus): { icon: SpriteSymbol; bg: string; 
       return { icon: HeroIconThumbsUp, bg: "bg-blue-100", color: "text-blue-700", border: "border-blue-400" }
     case PostStatus.Started:
       return { icon: HeroIconSparkles, bg: "bg-blue-100", color: "text-blue-700", border: "border-blue-400" }
+    case PostStatus.Merged:
+      return { icon: HeroIconCheckSmall, bg: "bg-blue-100", color: "text-blue-700", border: "border-blue-400" }
+    case PostStatus.Web:
+      return { icon: HeroIconLink, bg: "bg-green-50", color: "text-green-700", border: "border-green-300" }
+    case PostStatus.Parked:
+      return { icon: HeroIconClock, bg: "bg-gray-200", color: "text-gray-800", border: "border-gray-500" }
     case PostStatus.Open:
       return { icon: HeroIconLightBulb, bg: "bg-blue-100", color: "text-blue-700", border: "border-blue-400" }
     default:
@@ -95,6 +104,12 @@ const getStatusTranslation = (status: PostStatus): JSX.Element => {
       return <Trans id="enum.poststatus.duplicate">Duplicate</Trans>
     case PostStatus.Deleted:
       return <Trans id="enum.poststatus.deleted">Deleted</Trans>
+    case PostStatus.Merged:
+      return <Trans id="enum.poststatus.merged">Done, not published yet</Trans>
+    case PostStatus.Web:
+      return <Trans id="enum.poststatus.web">Website only</Trans>
+    case PostStatus.Parked:
+      return <Trans id="enum.poststatus.parked">Parked</Trans>
     default:
       return <>{status.title}</>
   }

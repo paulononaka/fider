@@ -11,10 +11,14 @@ import { actions } from "@fider/services"
 import { PostDetails } from "@fider/components/PostDetails"
 import { Trans } from "@lingui/react/macro"
 
-interface RoadmapPageProps {
-  plannedPosts?: Post[]
-  startedPosts?: Post[]
-  completedPosts?: Post[]
+// Columns of the Amor à Esquerda fork, in board order. Keep in sync with
+// RoadmapColumns in app/handlers/roadmap.go: each one is a status, a search
+// view and the "<view>Posts" prop sent by the server.
+const ROADMAP_COLUMNS = ["planned", "started", "merged", "web", "completed", "parked"] as const
+
+type RoadmapView = typeof ROADMAP_COLUMNS[number]
+
+type RoadmapPageProps = { [K in RoadmapView as `${K}Posts`]?: Post[] } & {
   tags?: Tag[]
 }
 
@@ -32,8 +36,6 @@ interface RoadmapColumnProps {
 // payload and the client's first render must agree on the initial cap.
 const ROADMAP_DEFAULT_LIMIT = 10
 const ROADMAP_LIMIT_STEP = 10
-
-type RoadmapView = "planned" | "started" | "completed"
 
 const RoadmapPost = (props: { post: Post; tags: Tag[]; status: string; onPostClick?: (postNumber: number, slug: string) => void }) => {
   const fider = useFider()
@@ -121,41 +123,37 @@ const RoadmapColumn = (props: RoadmapColumnProps) => {
   )
 }
 
+type PostsByView = Record<RoadmapView, Post[]>
+type LimitByView = Record<RoadmapView, number>
+
+const initialPosts = (props: RoadmapPageProps): PostsByView =>
+  Object.fromEntries(ROADMAP_COLUMNS.map((view) => [view, props[`${view}Posts`] || []])) as PostsByView
+
+const initialLimits = (): LimitByView => Object.fromEntries(ROADMAP_COLUMNS.map((view) => [view, ROADMAP_DEFAULT_LIMIT])) as LimitByView
+
 const RoadmapBoard = (props: RoadmapPageProps) => {
-  const [plannedPosts, setPlannedPosts] = useState<Post[]>(props.plannedPosts || [])
-  const [startedPosts, setStartedPosts] = useState<Post[]>(props.startedPosts || [])
-  const [completedPosts, setCompletedPosts] = useState<Post[]>(props.completedPosts || [])
-  const [plannedLimit, setPlannedLimit] = useState(ROADMAP_DEFAULT_LIMIT)
-  const [startedLimit, setStartedLimit] = useState(ROADMAP_DEFAULT_LIMIT)
-  const [completedLimit, setCompletedLimit] = useState(ROADMAP_DEFAULT_LIMIT)
+  const [posts, setPosts] = useState<PostsByView>(() => initialPosts(props))
+  const [limits, setLimits] = useState<LimitByView>(initialLimits)
   const tags = props.tags || []
 
   const reloadPosts = useCallback(async () => {
-    const [planned, started, completed] = await Promise.all([
-      actions.searchPosts({ view: "planned", limit: plannedLimit }),
-      actions.searchPosts({ view: "started", limit: startedLimit }),
-      actions.searchPosts({ view: "completed", limit: completedLimit }),
-    ])
-    if (planned.ok) setPlannedPosts(planned.data)
-    if (started.ok) setStartedPosts(started.data)
-    if (completed.ok) setCompletedPosts(completed.data)
-  }, [plannedLimit, startedLimit, completedLimit])
+    const results = await Promise.all(ROADMAP_COLUMNS.map((view) => actions.searchPosts({ view, limit: limits[view] })))
+    setPosts((current) => {
+      const next = { ...current }
+      ROADMAP_COLUMNS.forEach((view, i) => {
+        const result = results[i]
+        if (result.ok) next[view] = result.data
+      })
+      return next
+    })
+  }, [limits])
 
   const showMore = async (view: RoadmapView) => {
-    const currentLimit = view === "planned" ? plannedLimit : view === "started" ? startedLimit : completedLimit
-    const nextLimit = currentLimit + ROADMAP_LIMIT_STEP
+    const nextLimit = limits[view] + ROADMAP_LIMIT_STEP
     const result = await actions.searchPosts({ view, limit: nextLimit })
     if (!result.ok) return
-    if (view === "planned") {
-      setPlannedLimit(nextLimit)
-      setPlannedPosts(result.data)
-    } else if (view === "started") {
-      setStartedLimit(nextLimit)
-      setStartedPosts(result.data)
-    } else {
-      setCompletedLimit(nextLimit)
-      setCompletedPosts(result.data)
-    }
+    setLimits((current) => ({ ...current, [view]: nextLimit }))
+    setPosts((current) => ({ ...current, [view]: result.data }))
   }
 
   const { selectedPostId, handlePostClick, handleCloseOverlay, setIsPostDirty } = usePostOverlay({
@@ -163,7 +161,7 @@ const RoadmapBoard = (props: RoadmapPageProps) => {
     onPostClosed: () => reloadPosts(),
   })
 
-  const hasNoActivePosts = plannedPosts.length === 0 && startedPosts.length === 0
+  const hasNoActivePosts = ROADMAP_COLUMNS.filter((view) => view !== "completed").every((view) => posts[view].length === 0)
 
   if (hasNoActivePosts && selectedPostId === null) {
     return <RoadmapBlankState />
@@ -174,30 +172,17 @@ const RoadmapBoard = (props: RoadmapPageProps) => {
       <div style={selectedPostId !== null ? { display: "none" } : undefined}>
         <VStack spacing={4}>
           <div className="c-roadmap-board">
-            <RoadmapColumn
-              status="planned"
-              posts={plannedPosts}
-              tags={tags}
-              currentLimit={plannedLimit}
-              onShowMore={() => showMore("planned")}
-              onPostClick={handlePostClick}
-            />
-            <RoadmapColumn
-              status="started"
-              posts={startedPosts}
-              tags={tags}
-              currentLimit={startedLimit}
-              onShowMore={() => showMore("started")}
-              onPostClick={handlePostClick}
-            />
-            <RoadmapColumn
-              status="completed"
-              posts={completedPosts}
-              tags={tags}
-              currentLimit={completedLimit}
-              onShowMore={() => showMore("completed")}
-              onPostClick={handlePostClick}
-            />
+            {ROADMAP_COLUMNS.map((view) => (
+              <RoadmapColumn
+                key={view}
+                status={view}
+                posts={posts[view]}
+                tags={tags}
+                currentLimit={limits[view]}
+                onShowMore={() => showMore(view)}
+                onPostClick={handlePostClick}
+              />
+            ))}
           </div>
         </VStack>
       </div>
@@ -242,9 +227,9 @@ const SkeletonColumn = ({ status }: { status: string }) => (
 const RoadmapSkeletonBackdrop = () => (
   <div className="c-roadmap-upsell__skeleton" aria-hidden="true">
     <div className="c-roadmap-board">
-      <SkeletonColumn status="planned" />
-      <SkeletonColumn status="started" />
-      <SkeletonColumn status="completed" />
+      {ROADMAP_COLUMNS.map((view) => (
+        <SkeletonColumn key={view} status={view} />
+      ))}
     </div>
   </div>
 )

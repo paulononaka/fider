@@ -6,13 +6,19 @@
   padding-bottom: spacing(12);
 }
 
+// Amor à Esquerda fork: 6 columns side by side. When the screen is too narrow
+// for all of them, the board scrolls sideways instead of squeezing the cards.
 .c-roadmap-board {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: spacing(6);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(190px, 1fr);
+  gap: spacing(4);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-bottom: spacing(2);
 
-  @include media("lg") {
-    grid-template-columns: repeat(3, 1fr);
+  > .c-roadmap-column {
+    scroll-snap-align: start;
   }
 }
 

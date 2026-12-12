@@ -12,6 +12,12 @@ import (
 	"github.com/getfider/fider/app/pkg/web"
 )
 
+// homeStatuses is what the home page lists when no status is chosen in its filter (Amor à Esquerda fork): the ideas
+// still open to votes. The ideas whose work has started (started, merged, web) live on the roadmap, and the filter
+// still lists them. The API keeps its own default, which the community's robots read. Same list as PostStatus.Home
+// in public/models/post.ts.
+var homeStatuses = []string{"open", "planned", "parked"}
+
 // Index is the default home page
 func Index() web.HandlerFunc {
 	return func(c *web.Context) error {
@@ -51,6 +57,10 @@ func Index() web.HandlerFunc {
 		// Set moderation filter based on pending status
 		if hasPending {
 			searchPosts.ModerationFilter = "pending"
+		}
+
+		if len(actualStatuses) == 0 {
+			actualStatuses = homeStatuses
 		}
 
 		searchPosts.SetStatusesFromStrings(actualStatuses)

@@ -2,7 +2,7 @@ import "./PostsContainer.scss"
 
 import React from "react"
 
-import { Post, Tag, CurrentUser } from "@fider/models"
+import { Post, PostStatus, Tag, CurrentUser } from "@fider/models"
 import { Loader, Input } from "@fider/components"
 import { actions, navigator, querystring } from "@fider/services"
 import IconSearch from "@fider/assets/images/heroicons-search.svg"
@@ -108,7 +108,9 @@ export class PostsContainer extends React.Component<PostsContainerProps, PostsCo
       // Check if "pending" is in the statuses
       const hasPending = statuses.includes("pending")
       // Filter out "pending" from actual statuses to send to API
-      const actualStatuses = statuses.filter((s) => s !== "pending")
+      const chosenStatuses = statuses.filter((s) => s !== "pending")
+      // No status chosen: the home page's own default, not the API's (Amor à Esquerda fork)
+      const actualStatuses = chosenStatuses.length > 0 ? chosenStatuses : PostStatus.Home.map((s) => s.value)
       // Determine moderation filter
       let moderation = ""
       if (hasPending) {

@@ -8,6 +8,7 @@ import (
 	"github.com/getfider/fider/app"
 
 	"github.com/getfider/fider/app/models/entity"
+	"github.com/getfider/fider/app/models/enum"
 	"github.com/getfider/fider/app/models/query"
 	"github.com/getfider/fider/app/pkg/bus"
 
@@ -37,6 +38,56 @@ func TestIndexHandler(t *testing.T) {
 		Execute(handlers.Index())
 
 	Expect(code).Equals(http.StatusOK)
+}
+
+func TestIndexHandler_NoStatusChosen_ListsOnlyIdeasOpenToVotes(t *testing.T) {
+	RegisterT(t)
+
+	var statuses []enum.PostStatus
+	bus.AddHandler(func(ctx context.Context, q *query.CountPostPerStatus) error {
+		return nil
+	})
+	bus.AddHandler(func(ctx context.Context, q *query.GetAllTags) error {
+		return nil
+	})
+	bus.AddHandler(func(ctx context.Context, q *query.SearchPosts) error {
+		statuses = q.Statuses
+		return nil
+	})
+
+	server := mock.NewServer()
+	code, _ := server.OnTenant(mock.DemoTenant).
+		AsUser(mock.JonSnow).
+		WithURL("http://demo.test.fider.io/").
+		Execute(handlers.Index())
+
+	Expect(code).Equals(http.StatusOK)
+	Expect(statuses).Equals([]enum.PostStatus{enum.PostOpen, enum.PostPlanned, enum.PostParked})
+}
+
+func TestIndexHandler_StartedChosenInTheFilter_ListsTheStartedIdeas(t *testing.T) {
+	RegisterT(t)
+
+	var statuses []enum.PostStatus
+	bus.AddHandler(func(ctx context.Context, q *query.CountPostPerStatus) error {
+		return nil
+	})
+	bus.AddHandler(func(ctx context.Context, q *query.GetAllTags) error {
+		return nil
+	})
+	bus.AddHandler(func(ctx context.Context, q *query.SearchPosts) error {
+		statuses = q.Statuses
+		return nil
+	})
+
+	server := mock.NewServer()
+	code, _ := server.OnTenant(mock.DemoTenant).
+		AsUser(mock.JonSnow).
+		WithURL("http://demo.test.fider.io/?statuses=started").
+		Execute(handlers.Index())
+
+	Expect(code).Equals(http.StatusOK)
+	Expect(statuses).Equals([]enum.PostStatus{enum.PostStarted})
 }
 
 func TestDetailsHandler(t *testing.T) {

@@ -52,6 +52,10 @@ export class PostStatus {
     PostStatus.Duplicate,
     PostStatus.Declined,
   ]
+
+  // Amor à Esquerda fork: what the home page lists when no status is chosen in its filter, the ideas still open to
+  // votes. Same list as homeStatuses in app/handlers/post.go.
+  public static Home = [PostStatus.Open, PostStatus.Planned, PostStatus.Parked]
 }
 
 export interface PostResponse {

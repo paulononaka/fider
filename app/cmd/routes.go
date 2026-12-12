@@ -247,6 +247,9 @@ func routes(r *web.Engine) *web.Engine {
 		publicApi.Get("/api/v1/posts/:number/comments/:id", apiv1.GetComment())
 		publicApi.Get("/api/v1/taggable-users", apiv1.ListTaggableUsers())
 		publicApi.Get("/api/v1/posts/:number/votes", apiv1.ListVotes())
+
+		// Amor à Esquerda fork: authorized by the client id and secret of a custom OAuth provider, not by a user.
+		publicApi.Post("/api/v1/oauth/forget-user", apiv1.ForgetOAuthUser())
 	}
 
 	// Operations used to manage the content of a site

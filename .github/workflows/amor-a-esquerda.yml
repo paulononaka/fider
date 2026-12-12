@@ -1,9 +1,12 @@
-# Amor à Esquerda fork: test every push to the amor-a-esquerda branch and publish
-# the image to ghcr.io/paulononaka/fider, which the Railway service runs.
+# Amor à Esquerda fork: test every pull request to the amor-a-esquerda branch and every push to it, and publish
+# the image of each push to ghcr.io/paulononaka/fider, which the Railway service runs.
 name: amor-a-esquerda
 
 on:
   push:
+    branches:
+      - amor-a-esquerda
+  pull_request:
     branches:
       - amor-a-esquerda
   workflow_dispatch:
@@ -75,6 +78,8 @@ jobs:
 
   publish:
     name: publish
+    # A pull request only runs the tests: the image comes from the push that merges it.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     needs: [test-ui, test-server]
     permissions:
